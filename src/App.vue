@@ -5,6 +5,7 @@ import Layout from "./components/Layout.vue";
 import ListItem from "./components/ListItem.vue";
 import CardItem from "./components/CardItem.vue";
 import TileItem from "./components/TileItem.vue";
+import RegistrationForm from "./components/RegistrationForm.vue";
 
 const viewComponents = {
   ListItem,
@@ -95,6 +96,10 @@ const tourData = {
     <div class="view-box">
       <component :is="viewComponents[currentView]" :item="tourData" />
     </div>
+    <hr />
+    <!--ФОРМА РЕЄСТРАЦІЇ, ВАЛІДАЦІЯ, defineModel ТА МОДИФІКАТОРИ -->
+    <h2>5. Форма реєстрації та робота з v-model</h2>
+    <RegistrationForm />
   </div>
 </template>
 
