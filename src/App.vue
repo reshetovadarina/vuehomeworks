@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from "vue";
+import ComposablesDemo from "./components/ComposablesDemo.vue";
 import BaseCard from "./components/BaseCard.vue";
 import Layout from "./components/Layout.vue";
 import ListItem from "./components/ListItem.vue";
@@ -100,6 +101,14 @@ const tourData = {
     <!--ФОРМА РЕЄСТРАЦІЇ, ВАЛІДАЦІЯ, defineModel ТА МОДИФІКАТОРИ -->
     <h2>5. Форма реєстрації та робота з v-model</h2>
     <RegistrationForm />
+    <hr />
+
+    <!--COMPOSABLES -->
+    <h2>
+      6. Власні Composables (useCounter, useLocalStorage, useToggle,
+      useWindowSize)
+    </h2>
+    <ComposablesDemo />
   </div>
 </template>
 
