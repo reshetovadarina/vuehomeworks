@@ -1,159 +1,105 @@
 <script setup>
-import { ref } from "vue";
-import ComposablesDemo from "./components/ComposablesDemo.vue";
-import BaseCard from "./components/BaseCard.vue";
-import Layout from "./components/Layout.vue";
-import ListItem from "./components/ListItem.vue";
-import CardItem from "./components/CardItem.vue";
-import TileItem from "./components/TileItem.vue";
-import RegistrationForm from "./components/RegistrationForm.vue";
+import { ref, computed, watch, onMounted } from "vue";
+import { useFetch } from "./composables/useFetch";
 
-const viewComponents = {
-  ListItem,
-  CardItem,
-  TileItem,
-};
+// Повна адреса API
+const API_URL = "https://www.themealdb.com/api/json/v1/1/search.php?s=chicken";
 
-const currentView = ref("CardItem");
+// [Задача 1]: Початковий пошук chicken
+const search = ref("chicken");
+let timeoutId = null;
 
-const tourData = {
-  title: "Стежками Доломітових Альп",
-  country: "Італія",
-  duration: "7 днів",
-  description:
-    "Трекінг гірськими перевалами, ночівля у затишних альпійських притулках та світанки біля озера Браєс.",
-  price: 890,
-};
+// [Задача 3]: Передаємо повну адресу
+const { data, isLoading, error, refetch } = useFetch(API_URL);
+
+const recipes = computed(() => data.value?.meals || []);
+
+// [Задача 1]: Завантажуємо список страв при відкритті сторінки
+onMounted(() => {
+  refetch();
+});
+
+// [Задача 4]: Пошук за API із затримкою debounce (500 мс)
+watch(search, (newQuery) => {
+  clearTimeout(timeoutId);
+  timeoutId = setTimeout(() => {
+    const newUrl = `https://themealdb.com{newQuery.trim()}`;
+    refetch(newUrl);
+  }, 500);
+});
 </script>
 
 <template>
-  <div class="container">
-    <!-- ЗАВДАННЯ 1 і 2 -->
-    <h2>1–2. Спеціальні пропозиції мандрівникам</h2>
-    <div class="cards-grid">
-      <BaseCard>
-        <template #header>Вихідні у Карпатах: сходження на Піп Іван</template>
-        <p>
-          Дводенний маршрут із ночівлею на полонині, гарячим бограчем біля
-          вогнища та підйомом до високогірної обсерваторії «Білий Слон».
-        </p>
-        <template #footer
-          >Виїзд щоп’ятниці з Івано-Франківська • Група до 12 осіб</template
-        >
-      </BaseCard>
+  <div class="app">
+    <!-- [Задача 4]: Поле пошуку -->
+    <input
+      v-model="search"
+      type="text"
+      placeholder="Пошук страви (напр. chicken)..."
+      class="search-input"
+    />
 
-      <BaseCard>
-        <template #header>Осінній вікенд у Старому Львові</template>
-        <p>
-          Авторська прогулянка таємними двориками, дегустація місцевої випічки
-          та вечірній підйом на оглядовий майданчик Ратуші.
-        </p>
-      </BaseCard>
+    <!-- [Задача 2 - Стан 1]: Спінер під час завантаження -->
+    <div v-if="isLoading" class="loading">
+      <span class="spinner"></span>
+      <span>Завантажуємо рецепти…</span>
     </div>
 
-    <hr />
-
-    <!-- ЗАВДАННЯ 3 -->
-    <h2>3. Путівник маршруту (Layout із вибраними зонами)</h2>
-    <Layout :zones="['left', 'center']">
-      <template #left>
-        <strong>День за днем</strong>
-        <ul class="menu-list">
-          <li>День 1: Прибуття в Рейк’явік</li>
-          <li>День 2: Золоте кільце та гейзери</li>
-          <li>День 3: Чорний пляж Вік</li>
-          <li>День 4: Льодовикова лагуна</li>
-        </ul>
-      </template>
-
-      <template #center>
-        <strong>Особливості маршруту Ісландією</strong>
-        <p>
-          Подорож кільцевою дорогою №1 дозволяє побачити за один тиждень потужні
-          водоспади, вулканічні плато та термальні джерела просто неба.
-          Пересуваємося комфортним повнопривідним мікроавтобусом із зупинками
-          біля кожної оглядової точки.
-        </p>
-      </template>
-
-      <template #right>
-        Ця зона не відобразиться, бо її немає у масиві :zones
-      </template>
-    </Layout>
-
-    <hr />
-
-    <!-- ЗАВДАННЯ 4 -->
-    <h2>4. Каталог напрямків (перемикач вигляду)</h2>
-    <label class="switcher-label">
-      Оберіть вигляд картки туру:
-      <select v-model="currentView">
-        <option value="ListItem">Рядок списку (ListItem)</option>
-        <option value="CardItem">Детальна картка (CardItem)</option>
-        <option value="TileItem">Компактна плитка (TileItem)</option>
-      </select>
-    </label>
-
-    <div class="view-box">
-      <component :is="viewComponents[currentView]" :item="tourData" />
+    <!-- [Задача 2 - Стан 2]: Помилка + кнопка повтору -->
+    <div v-else-if="error" class="error">
+      <p>{{ error }}</p>
+      <button @click="refetch()">Спробувати ще раз</button>
     </div>
-    <hr />
-    <!--ФОРМА РЕЄСТРАЦІЇ, ВАЛІДАЦІЯ, defineModel ТА МОДИФІКАТОРИ -->
-    <h2>5. Форма реєстрації та робота з v-model</h2>
-    <RegistrationForm />
-    <hr />
 
-    <!--COMPOSABLES -->
-    <h2>
-      6. Власні Composables (useCounter, useLocalStorage, useToggle,
-      useWindowSize)
-    </h2>
-    <ComposablesDemo />
+    <!-- [Задача 2 - Стан 3]: Порожній результат -->
+    <p v-else-if="!recipes.length">Нічого не знайдено</p>
+
+    <!-- [Задача 1]: Виводимо назви страв на сторінку -->
+    <ul v-else>
+      <li v-for="meal in recipes" :key="meal.idMeal">
+        {{ meal.strMeal }}
+      </li>
+    </ul>
   </div>
 </template>
 
 <style scoped>
-.container {
-  max-width: 820px;
-  margin: 0 auto;
-  font-family:
-    system-ui,
-    -apple-system,
-    sans-serif;
-  padding: 24px;
-  color: #0f172a;
+.app {
+  max-width: 500px;
+  margin: 40px auto;
+  font-family: sans-serif;
 }
-.cards-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+
+.search-input {
+  width: 100%;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  font-size: 16px;
+  box-sizing: border-box;
 }
-.menu-list {
-  padding-left: 18px;
-  line-height: 1.8;
-  color: #334155;
-}
-hr {
-  margin: 36px 0;
-  border: none;
-  border-top: 1px solid #cbd5e1;
-}
-.switcher-label {
-  display: inline-flex;
+
+.loading {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 500;
+  gap: 8px;
 }
-select {
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: 1px solid #94a3b8;
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #ccc;
+  border-top-color: #333;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
-.view-box {
-  margin-top: 16px;
-  padding: 20px;
-  background: #f8fafc;
-  border-radius: 12px;
-  border: 1px dashed #94a3b8;
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error {
+  color: #c62828;
 }
 </style>
