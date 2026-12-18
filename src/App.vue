@@ -1,3 +1,7 @@
+<script setup>
+import { VueQueryDevtools } from "@tanstack/vue-query-devtools";
+</script>
+
 <template>
   <nav class="nav">
     <RouterLink to="/">Головна</RouterLink>
@@ -12,6 +16,7 @@
   <main class="container">
     <RouterView />
   </main>
+  <VueQueryDevtools />
 </template>
 
 <style scoped>
